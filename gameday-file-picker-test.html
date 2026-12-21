@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GameDay DJ – iPhone File Picker Test</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#f2f5f8;color:#12202d;max-width:520px;margin:auto;padding:18px}
+h1{font-size:23px;margin:0 0 6px}h2{font-size:17px;margin:0 0 8px}
+section{background:white;margin:12px 0;padding:14px;border:1px solid #d9e1e8;border-radius:12px}p{margin:8px 0;line-height:1.45}
+input[type=file]{max-width:100%;font:16px system-ui}
+button{font:600 16px system-ui;background:#166534;color:white;border:0;border-radius:9px;padding:12px;min-height:46px;margin:5px 0;cursor:pointer}
+.result{font-size:13px;color:#365568;overflow-wrap:anywhere;min-height:1.4em}pre{background:#e8edf2;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;border-radius:8px}summary{font-weight:700;cursor:pointer} .moved{padding-top:10px}
+</style></head><body>
+<h1>GameDay DJ – File Picker Test</h1>
+<p>Tap each test once on your iPhone. If a menu appears, choose <b>Choose Files</b> or <b>Browse</b> and select your MP3. Wait until the menu closes before trying the next test.</p>
+<section><h2>A · Plain file selector</h2><p>No filter, no special styling and no JavaScript opening the picker.</p><input type="file" id="a" aria-label="Test A"><p class="result" id="r-a">Ready</p></section>
+<section><h2>B · Audio extension filter</h2><p>Tests whether selecting an MP3 by its filename extension works.</p><input type="file" id="b" accept=".mp3,.wav,.m4a,.aac,.aiff,.ogg" aria-label="Test B"><p class="result" id="r-b">Ready</p></section>
+<section><h2>C · Button opens a visible file selector</h2><input type="file" id="c" aria-label="Test C"><br><button id="open-c" type="button">Open via button</button><p class="result" id="r-c">Ready</p></section>
+<section><h2>D · Inside an expandable settings panel</h2><details id="settings"><summary>Open test settings</summary><div id="moved-target" class="moved"></div></details><div id="move-me"><input type="file" id="d" aria-label="Test D"></div><p class="result" id="r-d">Ready</p></section>
+<section><h2>E · Browser's showPicker method</h2><input type="file" id="e" aria-label="Test E"><br><button id="open-e" type="button">Open using showPicker</button><p class="result" id="r-e">Ready</p></section>
+<section><h2>Diagnostic results</h2><p>Copy the results and send them back to ChatGPT. No files are uploaded anywhere.</p><button type="button" id="copy">Copy results</button><p id="copy-status" class="result" aria-live="polite"></p><pre id="log"></pre></section>
+<script>
+const $=id=>document.getElementById(id);
+const history=[];
+function log(line){history.push(line);$('log').textContent=history.join('\n')}
+function result(id,message){$('r-'+id).textContent=message;log(id.toUpperCase()+': '+message)}
+log('File Picker Test · standalone');
+log('Browser: '+navigator.userAgent);
+log('Home Screen standalone: '+(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches?'Yes':'No'));
+log('showPicker supported: '+(typeof $('e').showPicker==='function'?'Yes':'No'));
+$('moved-target').appendChild($('move-me'));
+for(const id of ['a','b','c','d','e']){
+ const input=$(id);
+ // Test A deliberately has no click or touch handler; only observes selection.
+ if(id!=='a') input.addEventListener('click',()=>result(id,'Native input received tap'));
+ input.addEventListener('cancel',()=>result(id,'Picker cancelled'));
+ input.addEventListener('change',async()=>{
+   const f=input.files[0];
+   if(!f){result(id,'No file selected');return;}
+   result(id,'Selected '+f.name+' · '+f.size+' bytes · '+(f.type||'no MIME type'));
+   try{const bytes=await f.slice(0,32).arrayBuffer();result(id,'Selection readable ('+bytes.byteLength+' bytes checked)')}catch(e){result(id,'Selected but read failed: '+e.message)}
+   input.value='';
+ });
+}
+$('open-c').onclick=()=>{result('c','Button received tap; calling input.click()');try{$('c').click()}catch(e){result('c','Error: '+e.message)}};
+$('open-e').onclick=()=>{result('e','Button received tap');if(typeof $('e').showPicker!=='function'){result('e','showPicker not supported; skip this test');return}try{$('e').showPicker();result('e','showPicker called successfully; did the menu appear?')}catch(e){result('e','showPicker error: '+e.name+' '+e.message)}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('copy-status').textContent='Copied'}catch(e){$('copy-status').textContent='Copy not available; select the diagnostic text manually.'}};
+</script></body></html>
